@@ -1,0 +1,15 @@
+id: house_chat_danger
+alias: "Домовой чат: тревога"
+mode: queued
+triggers:
+  - trigger: mqtt
+    topic: house_chat/message
+conditions:
+  - condition: template
+    value_template: "{{ 'danger' in trigger.payload_json.labels }}"
+actions:
+  - action: script.house_chat_notify
+    data:
+      level: danger
+      title: "Тревога в доме"
+      message: "{{ trigger.payload_json.sender }}: {{ trigger.payload_json.text[:800] }}"

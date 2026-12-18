@@ -1,0 +1,13 @@
+id: house_chat_mass_issue
+alias: "Домовой чат: проблема у многих соседей"
+mode: queued
+triggers:
+  - trigger: mqtt
+    topic: house_chat/alert
+actions:
+  - action: script.house_chat_notify
+    data:
+      level: normal
+      title: "Проблема в доме"
+      message: >
+        {{ trigger.payload_json.text }}{% if trigger.payload_json.mine %}, включая ваш подъезд{% endif %}

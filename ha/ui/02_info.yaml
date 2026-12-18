@@ -1,0 +1,26 @@
+id: house_chat_info
+alias: "Домовой чат: объявления, отключения, мой подъезд"
+mode: queued
+triggers:
+  - trigger: mqtt
+    topic: house_chat/message
+conditions:
+  - condition: template
+    value_template: >
+      {% set l = trigger.payload_json.labels %}
+      {{ 'danger' not in l and
+         (l | select('in', ['danger_update', 'announcement', 'outage', 'my_entrance']) | list | count) > 0 }}
+actions:
+  - action: script.house_chat_notify
+    data:
+      level: normal
+      title: >
+        {% set l = trigger.payload_json.labels %}
+        {% if 'danger_update' in l %}Тревога: обновление
+        {% elif 'outage' in l %}ТСЖ: отключение
+        {% elif 'announcement' in l %}ТСЖ
+        {% else %}Ваш подъезд{% endif %}
+      message: >
+        {% set p = trigger.payload_json %}
+        {{ p.sender }}: {{ p.text[:800] if p.text else '[' ~ p.attachments | join(', ') ~ ']' }}
+        {% if p.reply_text %}(в ответ на: {{ p.reply_text[:150] }}){% endif %}

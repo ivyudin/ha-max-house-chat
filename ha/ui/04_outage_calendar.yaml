@@ -1,0 +1,32 @@
+id: house_chat_outage_calendar
+alias: "Домовой чат: отключение в календарь"
+mode: queued
+triggers:
+  - trigger: mqtt
+    topic: house_chat/message
+conditions:
+  - condition: template
+    value_template: "{{ (trigger.payload_json.outage or {}).get('calendar') is not none }}"
+actions:
+  - variables:
+      cal: "{{ trigger.payload_json.outage.calendar }}"
+  - choose:
+      - conditions: "{{ cal.all_day }}"
+        sequence:
+          - action: calendar.create_event
+            target:
+              entity_id: calendar.dom
+            data:
+              summary: "{{ cal.summary }}"
+              description: "{{ cal.description }}"
+              start_date: "{{ cal.start }}"
+              end_date: "{{ cal.end }}"
+    default:
+      - action: calendar.create_event
+        target:
+          entity_id: calendar.dom
+        data:
+          summary: "{{ cal.summary }}"
+          description: "{{ cal.description }}"
+          start_date_time: "{{ cal.start }}"
+          end_date_time: "{{ cal.end }}"

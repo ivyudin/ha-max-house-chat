@@ -1,0 +1,18 @@
+id: house_chat_outage_reminder
+alias: "Домовой чат: напоминание об отключении"
+mode: queued
+triggers:
+  - trigger: calendar
+    entity_id: calendar.dom
+    event: start
+    offset: "-12:00:00"
+actions:
+  - action: script.house_chat_notify
+    data:
+      level: normal
+      title: "Напоминание: {{ trigger.calendar_event.summary }}"
+      message: >
+        {% set e = trigger.calendar_event %}
+        {% if e.all_day %}{{ as_datetime(e.start).strftime('%d.%m') }}, весь день.
+        {% else %}{{ as_datetime(e.start).strftime('%d.%m %H:%M') }}–{{ as_datetime(e.end).strftime('%H:%M') }}.
+        {% endif %}Сделайте запас воды, если отключают воду.

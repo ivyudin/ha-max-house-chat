@@ -1,0 +1,21 @@
+id: house_chat_service_down
+alias: "Домовой чат: служба не работает"
+mode: single
+triggers:
+  - trigger: mqtt
+    topic: house_chat/status
+    payload: "offline"
+actions:
+  - wait_for_trigger:
+      - trigger: mqtt
+        topic: house_chat/status
+        payload: "online"
+    timeout: "00:15:00"
+    continue_on_timeout: true
+  - condition: template
+    value_template: "{{ wait.trigger is none }}"
+  - action: script.house_chat_notify
+    data:
+      level: normal
+      title: "Домовой чат MAX"
+      message: "Служба чтения чата не работает больше 15 минут. Посмотрите журнал дополнения."

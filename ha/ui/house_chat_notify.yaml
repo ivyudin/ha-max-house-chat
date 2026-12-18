@@ -1,0 +1,33 @@
+alias: "Домовой чат: отправить уведомление"
+mode: queued
+fields:
+  title:
+    description: Заголовок
+  message:
+    description: Текст
+  level:
+    description: danger или normal
+sequence:
+  - choose:
+      - conditions: "{{ level == 'danger' }}"
+        sequence:
+          - action: notify.ivan_phone
+            data:
+              title: "{{ title }}"
+              message: "{{ message }}"
+              data:
+                ttl: 0
+                priority: high
+                channel: "Домовой чат: тревога"
+                importance: high
+                group: house_chat
+                push:
+                  interruption-level: time-sensitive
+    default:
+      - action: notify.ivan_phone
+        data:
+          title: "{{ title }}"
+          message: "{{ message }}"
+          data:
+            channel: "Домовой чат"
+            group: house_chat
