@@ -1,5 +1,5 @@
 # Домовой чат MAX: уведомления, календарь отключений, контроль службы.
-# Перед использованием замените notify.ivan_phone в скрипте ниже.
+# Перед использованием замените notify.mobile_app_ivan_phone в скрипте ниже.
 
 script:
   house_chat_notify:
@@ -16,7 +16,7 @@ script:
       - choose:
           - conditions: "{{ level == 'danger' }}"
             sequence:
-              - action: notify.ivan_phone
+              - action: notify.mobile_app_ivan_phone
                 data:
                   title: "{{ title }}"
                   message: "{{ message }}"
@@ -29,7 +29,7 @@ script:
                     push:
                       interruption-level: time-sensitive
         default:
-          - action: notify.ivan_phone
+          - action: notify.mobile_app_ivan_phone
             data:
               title: "{{ title }}"
               message: "{{ message }}"

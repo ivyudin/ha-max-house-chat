@@ -11,7 +11,7 @@ sequence:
   - choose:
       - conditions: "{{ level == 'danger' }}"
         sequence:
-          - action: notify.ivan_phone
+          - action: notify.mobile_app_ivan_phone
             data:
               title: "{{ title }}"
               message: "{{ message }}"
@@ -24,7 +24,7 @@ sequence:
                 push:
                   interruption-level: time-sensitive
     default:
-      - action: notify.ivan_phone
+      - action: notify.mobile_app_ivan_phone
         data:
           title: "{{ title }}"
           message: "{{ message }}"
