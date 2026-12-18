@@ -239,7 +239,7 @@ def mqtt_settings(opts: dict) -> dict:
     token = os.environ.get("SUPERVISOR_TOKEN")
     if token:
         req = urllib.request.Request("http://supervisor/services/mqtt",
-                                     headers={"Authorization": f"Bearer {token}"})
+                                     headers={"X-Supervisor-Token": token})
         with urllib.request.urlopen(req, timeout=10) as resp:
             data = json.load(resp)["data"]
         return {"host": data["host"], "port": int(data["port"]),
