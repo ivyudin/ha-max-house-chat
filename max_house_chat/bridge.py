@@ -17,7 +17,7 @@ log = logging.getLogger("house_chat")
 
 APP_DIR = Path(__file__).resolve().parent
 OPTIONS_PATH = Path(os.environ.get("OPTIONS_PATH", "/data/options.json"))
-CONFIG_DIR = Path(os.environ.get("CONFIG_DIR", "/config"))
+CONFIG_DIR = OPTIONS_PATH.parent
 DRY_RUN = os.environ.get("DRY_RUN") == "1"
 SESSION_NAME = "main.db"
 
@@ -229,15 +229,23 @@ def load_options() -> dict:
 
 
 def mqtt_settings(opts: dict) -> dict:
+    host = os.environ.get("MQTT_HOST")
+    if host:
+        return {"host": host, "port": int(os.environ.get("MQTT_PORT", 1883)),
+                "username": os.environ.get("MQTT_USERNAME"), "password": os.environ.get("MQTT_PASSWORD")}
     if opts.get("mqtt_host"):
         return {"host": opts["mqtt_host"], "port": int(opts.get("mqtt_port", 1883)),
                 "username": opts.get("mqtt_username"), "password": opts.get("mqtt_password")}
-    req = urllib.request.Request("http://supervisor/services/mqtt",
-                                 headers={"Authorization": f"Bearer {os.environ['SUPERVISOR_TOKEN']}"})
-    with urllib.request.urlopen(req, timeout=10) as resp:
-        data = json.load(resp)["data"]
-    return {"host": data["host"], "port": int(data["port"]),
-            "username": data.get("username"), "password": data.get("password")}
+    token = os.environ.get("SUPERVISOR_TOKEN")
+    if token:
+        req = urllib.request.Request("http://supervisor/services/mqtt",
+                                     headers={"Authorization": f"Bearer {token}"})
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            data = json.load(resp)["data"]
+        return {"host": data["host"], "port": int(data["port"]),
+                "username": data.get("username"), "password": data.get("password")}
+    raise RuntimeError("Адрес MQTT-брокера не получен. Запустите дополнение Mosquitto broker "
+                       "или заполните mqtt_host в настройках.")
 
 
 class Publisher:
