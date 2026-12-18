@@ -1,0 +1,4 @@
+*.db
+*.db-*
+max_session/
+__pycache__/

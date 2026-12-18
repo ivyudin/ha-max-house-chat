@@ -1,0 +1,170 @@
+# Домовой чат MAX: уведомления, календарь отключений, контроль службы.
+# Перед использованием замените notify.mobile_app_CHANGE_ME в скрипте ниже.
+
+script:
+  house_chat_notify:
+    alias: "Домовой чат: отправить уведомление"
+    mode: queued
+    fields:
+      title:
+        description: Заголовок
+      message:
+        description: Текст
+      level:
+        description: danger или normal
+    sequence:
+      - choose:
+          - conditions: "{{ level == 'danger' }}"
+            sequence:
+              - action: notify.mobile_app_CHANGE_ME
+                data:
+                  title: "{{ title }}"
+                  message: "{{ message }}"
+                  data:
+                    ttl: 0
+                    priority: high
+                    channel: "Домовой чат: тревога"
+                    importance: high
+                    group: house_chat
+                    push:
+                      interruption-level: time-sensitive
+        default:
+          - action: notify.mobile_app_CHANGE_ME
+            data:
+              title: "{{ title }}"
+              message: "{{ message }}"
+              data:
+                channel: "Домовой чат"
+                group: house_chat
+
+automation:
+  - id: house_chat_danger
+    alias: "Домовой чат: тревога"
+    mode: queued
+    triggers:
+      - trigger: mqtt
+        topic: house_chat/message
+    conditions:
+      - condition: template
+        value_template: "{{ 'danger' in trigger.payload_json.labels }}"
+    actions:
+      - action: script.house_chat_notify
+        data:
+          level: danger
+          title: "Тревога в доме"
+          message: "{{ trigger.payload_json.sender }}: {{ trigger.payload_json.text[:800] }}"
+
+  - id: house_chat_info
+    alias: "Домовой чат: объявления, отключения, мой подъезд"
+    mode: queued
+    triggers:
+      - trigger: mqtt
+        topic: house_chat/message
+    conditions:
+      - condition: template
+        value_template: >
+          {% set l = trigger.payload_json.labels %}
+          {{ 'danger' not in l and
+             (l | select('in', ['danger_update', 'announcement', 'outage', 'my_entrance']) | list | count) > 0 }}
+    actions:
+      - action: script.house_chat_notify
+        data:
+          level: normal
+          title: >
+            {% set l = trigger.payload_json.labels %}
+            {% if 'danger_update' in l %}Тревога: обновление
+            {% elif 'outage' in l %}ТСЖ: отключение
+            {% elif 'announcement' in l %}ТСЖ
+            {% else %}Ваш подъезд{% endif %}
+          message: >
+            {% set p = trigger.payload_json %}
+            {{ p.sender }}: {{ p.text[:800] if p.text else '[' ~ p.attachments | join(', ') ~ ']' }}
+            {% if p.reply_text %}(в ответ на: {{ p.reply_text[:150] }}){% endif %}
+
+  - id: house_chat_mass_issue
+    alias: "Домовой чат: проблема у многих соседей"
+    mode: queued
+    triggers:
+      - trigger: mqtt
+        topic: house_chat/alert
+    actions:
+      - action: script.house_chat_notify
+        data:
+          level: normal
+          title: "Проблема в доме"
+          message: >
+            {{ trigger.payload_json.text }}{% if trigger.payload_json.mine %}, включая ваш подъезд{% endif %}
+
+  - id: house_chat_outage_calendar
+    alias: "Домовой чат: отключение в календарь"
+    mode: queued
+    triggers:
+      - trigger: mqtt
+        topic: house_chat/message
+    conditions:
+      - condition: template
+        value_template: "{{ (trigger.payload_json.outage or {}).get('calendar') is not none }}"
+    actions:
+      - variables:
+          cal: "{{ trigger.payload_json.outage.calendar }}"
+      - choose:
+          - conditions: "{{ cal.all_day }}"
+            sequence:
+              - action: calendar.create_event
+                target:
+                  entity_id: calendar.dom
+                data:
+                  summary: "{{ cal.summary }}"
+                  description: "{{ cal.description }}"
+                  start_date: "{{ cal.start }}"
+                  end_date: "{{ cal.end }}"
+        default:
+          - action: calendar.create_event
+            target:
+              entity_id: calendar.dom
+            data:
+              summary: "{{ cal.summary }}"
+              description: "{{ cal.description }}"
+              start_date_time: "{{ cal.start }}"
+              end_date_time: "{{ cal.end }}"
+
+  - id: house_chat_outage_reminder
+    alias: "Домовой чат: напоминание об отключении"
+    mode: queued
+    triggers:
+      - trigger: calendar
+        entity_id: calendar.dom
+        event: start
+        offset: "-12:00:00"
+    actions:
+      - action: script.house_chat_notify
+        data:
+          level: normal
+          title: "Напоминание: {{ trigger.calendar_event.summary }}"
+          message: >
+            {% set e = trigger.calendar_event %}
+            {% if e.all_day %}{{ as_datetime(e.start).strftime('%d.%m') }}, весь день.
+            {% else %}{{ as_datetime(e.start).strftime('%d.%m %H:%M') }}–{{ as_datetime(e.end).strftime('%H:%M') }}.
+            {% endif %}Сделайте запас воды, если отключают воду.
+
+  - id: house_chat_service_down
+    alias: "Домовой чат: служба не работает"
+    mode: single
+    triggers:
+      - trigger: mqtt
+        topic: house_chat/status
+        payload: "offline"
+    actions:
+      - wait_for_trigger:
+          - trigger: mqtt
+            topic: house_chat/status
+            payload: "online"
+        timeout: "00:15:00"
+        continue_on_timeout: true
+      - condition: template
+        value_template: "{{ wait.trigger is none }}"
+      - action: script.house_chat_notify
+        data:
+          level: normal
+          title: "Домовой чат MAX"
+          message: "Служба чтения чата не работает больше 15 минут. Посмотрите журнал дополнения."

@@ -1,0 +1,36 @@
+name: Домовой чат MAX
+version: "0.1.0"
+slug: max_house_chat
+description: Читает домовой чат MAX (только чтение) и передаёт сообщения в Home Assistant через MQTT
+url: https://github.com/ivyudin/ha-max-house-chat
+arch:
+  - amd64
+  - aarch64
+init: false
+startup: application
+boot: auto
+services:
+  - mqtt:need
+map:
+  - addon_config:rw
+backup_exclude:
+  - "*.db"
+  - "*.db-*"
+options:
+  phone: ""
+  chat_id: 0
+  announcer_ids: []
+  entrance: 1
+  apartment: 0
+  max_entrance: 10
+  timezone: Europe/Moscow
+schema:
+  phone: str
+  chat_id: int
+  announcer_ids:
+    - int
+  entrance: int
+  apartment: int
+  max_entrance: int
+  timezone: str
+  session_b64: password?
