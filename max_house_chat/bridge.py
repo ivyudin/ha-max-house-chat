@@ -229,23 +229,23 @@ def load_options() -> dict:
 
 
 def mqtt_settings(opts: dict) -> dict:
-    host = os.environ.get("MQTT_HOST")
-    if host:
-        return {"host": host, "port": int(os.environ.get("MQTT_PORT", 1883)),
-                "username": os.environ.get("MQTT_USERNAME"), "password": os.environ.get("MQTT_PASSWORD")}
-    if opts.get("mqtt_host"):
-        return {"host": opts["mqtt_host"], "port": int(opts.get("mqtt_port", 1883)),
-                "username": opts.get("mqtt_username"), "password": opts.get("mqtt_password")}
-    token = os.environ.get("SUPERVISOR_TOKEN")
-    if token:
-        req = urllib.request.Request("http://supervisor/services/mqtt",
-                                     headers={"X-Supervisor-Token": token})
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            data = json.load(resp)["data"]
-        return {"host": data["host"], "port": int(data["port"]),
-                "username": data.get("username"), "password": data.get("password")}
-    raise RuntimeError("Адрес MQTT-брокера не получен. Запустите дополнение Mosquitto broker "
-                       "или заполните mqtt_host в настройках.")
+    host = opts.get("mqtt_host") or os.environ.get("MQTT_HOST") or "core-mosquitto"
+    port = int(opts.get("mqtt_port") or os.environ.get("MQTT_PORT") or 1883)
+    username = opts.get("mqtt_username") or os.environ.get("MQTT_USERNAME") or None
+    password = opts.get("mqtt_password") or os.environ.get("MQTT_PASSWORD") or None
+    if not username:
+        token = os.environ.get("SUPERVISOR_TOKEN")
+        if token:
+            try:
+                req = urllib.request.Request("http://supervisor/services/mqtt",
+                                             headers={"X-Supervisor-Token": token})
+                with urllib.request.urlopen(req, timeout=5) as resp:
+                    data = json.load(resp)["data"]
+                return {"host": data["host"], "port": int(data["port"]),
+                        "username": data.get("username"), "password": data.get("password")}
+            except Exception as e:
+                log.warning("supervisor /services/mqtt недоступен: %s — использую настройки из config", e)
+    return {"host": host, "port": port, "username": username or None, "password": password or None}
 
 
 class Publisher:

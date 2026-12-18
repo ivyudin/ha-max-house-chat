@@ -1,5 +1,5 @@
 name: Домовой чат MAX
-version: "0.1.4"
+version: "0.1.5"
 slug: max_house_chat
 description: Читает домовой чат MAX (только чтение) и передаёт сообщения в Home Assistant через MQTT
 url: https://github.com/ivyudin/ha-max-house-chat
@@ -25,6 +25,10 @@ options:
   apartment: 0
   max_entrance: 10
   timezone: Europe/Moscow
+  mqtt_host: core-mosquitto
+  mqtt_port: 1883
+  mqtt_username: ""
+  mqtt_password: ""
 schema:
   phone: str
   chat_id: int
@@ -34,4 +38,8 @@ schema:
   apartment: int
   max_entrance: int
   timezone: str
+  mqtt_host: str
+  mqtt_port: int
+  mqtt_username: str
+  mqtt_password: password
   session_b64: password?
